@@ -1,9 +1,11 @@
 import express from "express";
+import cors from "cors";
 import { connectDB } from "./config/db.js";
 import { PORT, BASE_URL, JWT_SECRET } from "./config/env.js";
 import urlRouter from "./routes/url.routes.js";
 import authRouter from './routes/auth.routes.js'
 const app = express();
+app.use(cors({ origin: process.env.CLIENT_URL }));
 app.use(express.json());
 
 app.use("/auth", authRouter); 

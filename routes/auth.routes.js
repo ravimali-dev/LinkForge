@@ -3,7 +3,7 @@ import {
  registerUser,
  loginUser
 } from "../controllers/auth.controllers.js";
-import {verifyToken} from '../middlewares/auth.middleware.js'
+// import {verifyToken} from '../middlewares/auth.middleware.js'
 
 const router = Router();
 router.route("/register").post(registerUser);

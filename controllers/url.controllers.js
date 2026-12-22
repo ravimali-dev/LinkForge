@@ -9,17 +9,17 @@ const createShortUrl = async (req, res) => {
       return res.status(400).json({ error: "url is required" });
     }
     if (typeof originalUrl !== "string") {
-  return res.status(400).json({ error: "url must be a string" });
-}
+      return res.status(400).json({ error: "url must be a string" });
+    }
 
     if (!isValidUrl(originalUrl)) {
       return res.status(400).json({ error: "url is not valid" });
     }
 
-    const findUrl = await Url.findOne({ originalUrl, owner: req.user._id })
+    const findUrl = await Url.findOne({ originalUrl, owner: req.user._id });
     if (findUrl) {
       return res.status(200).json({
-        shortUrl: `${BASE_URL}/${findUrl.shortcode}`,
+        shortUrl: `${BASE_URL}/short/${findUrl.shortcode}`,
       });
     }
 
@@ -28,7 +28,7 @@ const createShortUrl = async (req, res) => {
       try {
         await Url.create({ originalUrl, shortcode, owner: req.user._id });
         return res.status(201).json({
-          shortUrl: `${BASE_URL}/${shortcode}`,
+          shortUrl: `${BASE_URL}/short/${shortcode}`,
         });
       } catch (error) {
         if (error.code === 11000 && error.keyPattern?.shortcode) {
@@ -36,9 +36,12 @@ const createShortUrl = async (req, res) => {
         }
 
         if (error.code === 11000 && error.keyPattern?.originalUrl) {
-          const existing = await Url.findOne({ originalUrl, owner: req.user._id });
+          const existing = await Url.findOne({
+            originalUrl,
+            owner: req.user._id,
+          });
           return res.status(200).json({
-            shortUrl: `${BASE_URL}/${existing.shortcode}`,
+            shortUrl: `${BASE_URL}/short/${existing.shortcode}`,
           });
         }
 
@@ -73,17 +76,17 @@ const showShortCode = async (req, res) => {
   }
 };
 
-
-const getMyUrls = async(req, res) => {
+const getMyUrls = async (req, res) => {
   try {
-    const userId = req.user._id
-    const showUrls = await Url.find({owner: userId})
-    showUrls.map(urls => urls.shortcode )
-    return res.status(200).json({showUrls})
+    const userId = req.user._id;
+    const showUrls = await Url.find({ owner: userId }).select(
+      "originalUrl shortcode count createdAt",
+    );
+    return res.status(200).json({ showUrls });
   } catch (error) {
-     console.error(error);
+    console.error(error);
     return res.status(500).json({ error: "Internal server error" });
   }
-}
+};
 
 export { createShortUrl, showShortCode, getMyUrls };

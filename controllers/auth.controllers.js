@@ -23,7 +23,19 @@ const registerUser = async (req, res) => {
       return res.status(400).json({ error: "all fields must be strings" });
     }
 
-    // Step 3: kya ye username ya email pehle se hai
+    const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+    if (!emailRegex.test(email.trim())) {
+      return res.status(400).json({ error: "email is not valid" });
+    }
+
+    // NAYA 3: password kam se kam 8 characters
+    if (password.length < 8) {
+      return res
+        .status(400)
+        .json({ error: "password must be at least 8 characters" });
+    }
+
+    // Step 4: kya ye username ya email pehle se hai
     const existingUser = await User.findOne({ $or: [{ username }, { email }] });
     if (existingUser) {
       return res
@@ -31,7 +43,7 @@ const registerUser = async (req, res) => {
         .json({ error: "username or email already exists" });
     }
 
-    // Step 4: sab theek hai, save karo (password hook khud hash karega)
+    // Step 5: sab theek hai, save karo (password hook khud hash karega)
     const user = await User.create({ username, email, password });
 
     return res.status(201).json({
@@ -54,6 +66,13 @@ const loginUser = async (req, res) => {
         .json({ error: "username or email, and password are required" });
     }
 
+    if (
+      [email, username, password].some(
+        (v) => v !== undefined && typeof v !== "string",
+      )
+    ) {
+      return res.status(400).json({ error: "all fields must be strings" });
+    }
     const user = await User.findOne({
       $or: [{ username }, { email }],
     });
