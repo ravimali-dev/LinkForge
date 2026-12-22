@@ -2,21 +2,66 @@ import { Url } from "../models/url.models.js";
 import { generateRandomMix, isValidUrl } from "../utils/helpers.js";
 import { BASE_URL } from "../config/env.js";
 
+const RESERVED = ["short", "auth", "url", "getmyurls", "api", "admin"];
+
 const createShortUrl = async (req, res) => {
   try {
     const originalUrl = req.body?.url;
+    const customCode = req.body?.customCode;
+
     if (!originalUrl) {
       return res.status(400).json({ error: "url is required" });
     }
     if (typeof originalUrl !== "string") {
       return res.status(400).json({ error: "url must be a string" });
     }
-
     if (!isValidUrl(originalUrl)) {
       return res.status(400).json({ error: "url is not valid" });
     }
 
+    // custom naam diya hai to pehle uska check
+    if (customCode !== undefined && customCode !== "") {
+      if (typeof customCode !== "string") {
+        return res.status(400).json({ error: "custom name must be a string" });
+      }
+      if (!/^[A-Za-z0-9-]{3,30}$/.test(customCode)) {
+        return res.status(400).json({
+          error: "custom name: 3-30 characters, only letters, numbers and -",
+        });
+      }
+      if (RESERVED.includes(customCode.toLowerCase())) {
+        return res.status(400).json({ error: "this name is reserved" });
+      }
+    }
+
     const findUrl = await Url.findOne({ originalUrl, owner: req.user._id });
+
+    // custom naam wala raasta
+    if (customCode) {
+      if (findUrl) {
+        return res.status(409).json({
+          error: "you already have a short link for this URL",
+          shortUrl: `${BASE_URL}/short/${findUrl.shortcode}`,
+        });
+      }
+      try {
+        await Url.create({
+          originalUrl,
+          shortcode: customCode,
+          owner: req.user._id,
+        });
+        return res.status(201).json({
+          shortUrl: `${BASE_URL}/short/${customCode}`,
+        });
+      } catch (error) {
+        if (error.code === 11000 && error.keyPattern?.shortcode) {
+          return res.status(409).json({ error: "this name is already taken" });
+        }
+        throw error;
+      }
+    }
+
+    // custom naam nahi diya: pehle jaisa random
     if (findUrl) {
       return res.status(200).json({
         shortUrl: `${BASE_URL}/short/${findUrl.shortcode}`,
