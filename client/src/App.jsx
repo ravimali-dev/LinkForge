@@ -41,8 +41,8 @@ function App() {
   if (isLoggedIn) {
     return (
       <>
-        <button onClick={handleLogout}>Log out</button>
         <Shorten />
+        <button onClick={handleLogout}>Log out</button>
       </>
     );
   }
